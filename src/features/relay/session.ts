@@ -1875,12 +1875,15 @@ export function createRelaySession(
     // NIP-34/NIP-MP metadata is global; channel tags are associations, not ACLs.
     return events;
   });
+  const rosterSigner = (id: string) =>
+    channels.queries.rosterSigner?.(id) ?? transport?.relayAuthor ?? "";
   const details = createChannelDetails({
     reader: transport && !options.cachedOnly ? requests.reader : undefined,
     writer: transport?.channelDetails,
     labels: transport?.channelIdentity === true,
     viewer: transport?.viewer ?? "",
     relayAuthor: transport?.relayAuthor ?? "",
+    rosterSigner,
     canAccess: (id) => !closed && channels.canParticipate(id),
     acceptDiscovery: (events) => channels.acceptDiscovery(events),
   });
@@ -1889,6 +1892,7 @@ export function createRelaySession(
     writer: transport?.channelLifecycle,
     viewer: transport?.viewer ?? "",
     relayAuthor: transport?.relayAuthor ?? "",
+    rosterSigner,
     canAccess: (id) => !closed && channels.canParticipate(id),
     acceptDiscovery: (events) => channels.acceptDiscovery(events),
     removed: (id) => {
@@ -1902,6 +1906,7 @@ export function createRelaySession(
     writer: transport?.memberAdministration,
     viewer: transport?.viewer ?? "",
     relayAuthor: transport?.relayAuthor ?? "",
+    rosterSigner,
     canAccess: (id) =>
       !closed && !revoking && !cacheClearing && canReadRemote(id),
     acceptDiscovery: (events) => channels.acceptDiscovery(events),
