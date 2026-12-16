@@ -1887,7 +1887,11 @@ export function createRelaySession(
   const heldRoster = (id: string) => {
     const answer = channels.queries.membership?.(id);
     return answer
-      ? { status: answer.status, roster: channels.appliedRoster(id) }
+      ? {
+          status: answer.status,
+          signer: answer.signer,
+          roster: channels.appliedRoster(id),
+        }
       : undefined;
   };
   const details = createChannelDetails({
