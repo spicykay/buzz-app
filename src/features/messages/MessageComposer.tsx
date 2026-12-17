@@ -313,6 +313,10 @@ const noChannels: ReturnType<ComposerSession["channels"]["list"]> = {
 const noSubscription = () => () => {};
 const noAgents: readonly string[] = [];
 const cannotOpen = () => false;
+const SCHEDULE_WITH_CHIPS =
+  "Messages with plugin chips can't be scheduled. Send it now, or remove the chips.";
+const hasPluginChip = (draft: Pick<MentionDraft, "document">) =>
+  draftTokens(draft).some((token) => token.kind === "plugin");
 
 type DraftSaveResult = "saved" | "changed" | "failed";
 type FlushDraft = () => DraftSaveResult | undefined;
@@ -4223,6 +4227,12 @@ function Composer({
     const broadcast = canBroadcast && alsoSendToChannel;
     const replaced = replacingRef.current;
     if (replaced) at = replaced.at;
+    // A plugin chip's items show in its sent message's list; a scheduled
+    // message can't carry them, so it isn't scheduled at all.
+    if (at !== undefined && !replaced && hasPluginChip(valueRef.current)) {
+      setError(SCHEDULE_WITH_CHIPS);
+      return;
+    }
     if (
       !permitted.current ||
       sendHeld.current ||
@@ -5558,7 +5568,7 @@ function Composer({
         id: chip?.id,
         label: chip?.label,
         owner,
-        ...(chip?.context !== undefined ? { context: chip.context } : {}),
+        ...(chip?.items !== undefined ? { items: chip.items } : {}),
       });
       return !!token && input.current.insertChip(token);
     },
@@ -5569,7 +5579,7 @@ function Composer({
         id: chip?.id,
         label: chip?.label,
         owner,
-        ...(chip?.context !== undefined ? { context: chip.context } : {}),
+        ...(chip?.items !== undefined ? { items: chip.items } : {}),
       });
       return (
         !!token &&
@@ -5640,7 +5650,9 @@ function Composer({
           canOpen={canOpenLink ?? cannotOpen}
           open={accessoryCommands.open}
           onFocusedRemoval={toolCommands.focus}
-          draftChips={editing.target ? undefined : draftChips}
+          // A sent or scheduled message being edited takes no new plugin
+          // chips: a scheduled one can't carry their items.
+          draftChips={editing.target || replacing ? undefined : draftChips}
         />
       )}
     </div>
@@ -6535,6 +6547,11 @@ function Composer({
                                 !chatCards?.length &&
                                 !attachments.items.length &&
                                 !gifs?.length)
+                            }
+                            unavailable={
+                              pluginChips.length
+                                ? SCHEDULE_WITH_CHIPS
+                                : undefined
                             }
                             onSchedule={(at) => void send(true, at)}
                           />
