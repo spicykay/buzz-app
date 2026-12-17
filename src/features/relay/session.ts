@@ -1911,6 +1911,10 @@ export function createRelaySession(
       : undefined,
     canAccess: (id) => !closed && channels.canParticipate(id),
     acceptDiscovery: (events) => channels.acceptDiscovery(events),
+    listed: (id) => {
+      const channel = channels.queries.get?.(id);
+      return channel?.viewerMembership?.joined === true && !channel.cached;
+    },
     removed: (id) => {
       channels.denyChannel(id, new Error("Channel is no longer available"));
       dropStrandedSends();
@@ -5461,6 +5465,11 @@ export function createRelaySession(
     } else if (state === "deferred" && rosterOwesGrants) refreshRoster(true);
     else rosterOwesGrants = false;
   }
+  // A join the channel's authority approved is no longer a request.
+  const stopJoinRequests = channels.queries.subscribeList(
+    () => lifecycle.discovered(),
+    { traffic: false },
+  );
   const stopHintGuard = channels.queries.subscribeList(
     () => {
       if (channels.queries.list().status !== "ready") dropHintConfirmations();
@@ -6606,6 +6615,7 @@ export function createRelaySession(
       stopInterests();
       stopAddressRecovery?.();
       stopHintGuard();
+      stopJoinRequests();
       stopWarmPreferences();
       for (const view of [...artifactSyncs]) view.dispose();
       artifactSyncs.clear();
