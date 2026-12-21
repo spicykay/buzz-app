@@ -385,6 +385,13 @@ if that desktop app is up and running.
   them one at a time.
   Clicking the empty space around the message box or its toolbar puts you back
   in it so you can keep typing; ⌘L (Ctrl+L) does the same from anywhere.
+  The toolbar stays on one row where it can. When the message box is too
+  narrow for all of it, buttons move into **More tools** (**⋯**) one at a time from the right:
+  the workspace, the model control, **Schedule send**, formatting and, last,
+  attaching files. They come back in reverse as it widens. If buttons that
+  can't move into the menu still don't fit, the toolbar wraps, with Send at the
+  end. **Also send to channel** sits on its own line above the toolbar in
+  threads.
 - **Schedule send.** Where the community supports it, the clock button beside
   the formatting button posts the message later, even if your devices are off
   then. It suggests in an hour, this time tomorrow or this time next week, or
