@@ -45,6 +45,9 @@ export type ToolHandler = (
 export class Refused extends Error {}
 /** No reply arrived before the RPC deadline. */
 export class RequestTimeout extends Error {}
+/** Maximum stdout JSONL frame size accepted from Codex `app-server`. */
+export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
+
 /** A line over the connection's frame, which closes it. */
 export class Oversized extends Error {
   constructor() {
@@ -186,7 +189,7 @@ export class AppServer {
     // a throwing consumer; otherwise the final exit event can be stranded.
     try {
       for (const line of this.stdout.lines(data)) {
-        if (line.length > 4 * 1024 * 1024) throw new Oversized();
+        if (line.length > MAX_FRAME_BYTES) throw new Oversized();
         if (!line.trim()) continue;
         const message: Wire = JSON.parse(line);
         const waiter =
@@ -232,7 +235,7 @@ export class AppServer {
           this.emit(message);
         }
       }
-      if (this.stdout.length > 4 * 1024 * 1024) throw new Oversized();
+      if (this.stdout.length > MAX_FRAME_BYTES) throw new Oversized();
     } catch (error) {
       this.fail(error instanceof Error ? error : new Error(String(error)));
       void this.close();

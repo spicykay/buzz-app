@@ -150,6 +150,7 @@ import {
   AppServer,
   listModels,
   listVoices,
+  MAX_FRAME_BYTES,
   Refused,
   RequestTimeout,
   type Spawn,
@@ -4409,20 +4410,37 @@ export class CodexRuntime {
         taken.answered();
       }
     }
+    if (typeof reply === "string") {
+      return {
+        success: true,
+        contentItems: [{ type: "inputText", text: reply }],
+      };
+    }
+    // Codex echoes dynamic tool results back in `item/completed` JSONL frames.
+    // Omit inline image data that would push that frame past MAX_FRAME_BYTES
+    // and tear down the shared app-server connection.
+    const imageUrl = `data:${reply.type};base64,${reply.data}`;
+    if (imageUrl.length > MAX_FRAME_BYTES - 256 * 1024) {
+      return {
+        success: true,
+        contentItems: [
+          {
+            type: "inputText",
+            text: reply.text
+              ? `${reply.text} Open it with your own tools.`
+              : "Image is too large to show inline.",
+          },
+        ],
+      };
+    }
     return {
       success: true,
-      contentItems:
-        typeof reply === "string"
-          ? [{ type: "inputText", text: reply }]
-          : [
-              {
-                type: "inputImage",
-                imageUrl: `data:${reply.type};base64,${reply.data}`,
-              },
-              ...(reply.text
-                ? [{ type: "inputText" as const, text: reply.text }]
-                : []),
-            ],
+      contentItems: [
+        { type: "inputImage", imageUrl },
+        ...(reply.text
+          ? [{ type: "inputText" as const, text: reply.text }]
+          : []),
+      ],
     };
   }
   /** The agent's memory, or only entry `slug`, as its community's reads give

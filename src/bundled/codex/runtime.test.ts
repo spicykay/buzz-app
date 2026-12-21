@@ -6334,6 +6334,23 @@ it("uses the launched workspace for shared file tools and the owner view for enc
     ],
   });
   expect(f.media).toHaveBeenCalledWith("shot.png");
+  // An inline image too large for Codex's JSONL output frame omits inputImage
+  // so Codex's echoed item/completed never tears down the shared app-server.
+  f.media.mockResolvedValueOnce({
+    path: "/cache/huge.png",
+    type: "image/png",
+    size: 3_239_071,
+    data: btoa("\x89PNG\r\n\x1a\n\0") + "A".repeat(4 * 1024 * 1024),
+  });
+  expect((await f.tool("media_get", { url: "huge.png" }))?.result).toEqual({
+    success: true,
+    contentItems: [
+      {
+        type: "inputText",
+        text: "Saved /cache/huge.png (image/png, 3239071 bytes). Open it with your own tools.",
+      },
+    ],
+  });
   expect(f.remember).toHaveBeenCalledWith("mem/test", "remembered", 0);
   // mem_set's check and read-back from the writer, then mem_get's fresh read,
   // each of one entry by its slug; the turn's `core` came from the host.
