@@ -46,7 +46,8 @@ export const apply: PluginModule["apply"] = (ctx) => {
   ctx.conversation.registerTool({
     id: "picker",
     title: "Mentions",
-    order: -10,
+    // With the recipients at the row's start, which never folds.
+    order: -100,
     component: ({
       session,
       scope,
@@ -57,6 +58,7 @@ export const apply: PluginModule["apply"] = (ctx) => {
       inviteAgents,
       audience,
       focus,
+      compact,
     }) => (
       <MentionPicker
         session={session}
@@ -68,6 +70,7 @@ export const apply: PluginModule["apply"] = (ctx) => {
         select={insertMention}
         selectTeam={insertMentions}
         focusDraft={focus}
+        compact={compact}
       />
     ),
   });
