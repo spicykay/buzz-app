@@ -1175,9 +1175,13 @@ export function createRelaySession(
       if (!viewers) for (const id of ids) learnedByAgents(id);
       // Lookups for agents alone are agents' (`viewerLookup: false`), so they
       // never change the channel list's status.
+      // A read of every channel is an agent's whatever it asks: its applies
+      // never change the list's status, though who it makes a channel known to
+      // stays as `viewers` says.
       await channels.queries.resolve?.(ids, {
         ...settings,
         viewerLookup: viewers,
+        ...(broad ? { agentLookup: true } : {}),
       });
       // A read of every channel keeps what visibility keeps below.
       if (!broad)
@@ -1197,6 +1201,8 @@ export function createRelaySession(
       channelTraffic,
       beforeInbox,
       settings?.signal,
+      undefined,
+      broad,
     );
     // Discovery must see signed grants/removals even when their channel is
     // currently denied; only the store interprets roster completeness.
@@ -1302,6 +1308,7 @@ export function createRelaySession(
     beforeInbox?: Parameters<typeof applyEvents>[2],
     signal?: AbortSignal,
     provenance?: LiveProvenance,
+    agentLookup?: boolean,
   ): readonly RelayEvent[] {
     const frame = runtimePerformance.begin("relay.apply");
     try {
@@ -1311,6 +1318,7 @@ export function createRelaySession(
         beforeInbox,
         signal,
         provenance,
+        agentLookup,
       );
     } finally {
       runtimePerformance.end(frame);
@@ -1325,6 +1333,8 @@ export function createRelaySession(
     ) => void,
     signal?: AbortSignal,
     provenance?: LiveProvenance,
+    /** An agent's read: what it applies to discovery leaves the list's status. */
+    agentLookup = false,
   ): readonly RelayEvent[] {
     if (closed) return [];
     const incomingPhase = provenance?.channelId ? provenance.phase : undefined;
@@ -1335,7 +1345,10 @@ export function createRelaySession(
       channelTraffic &&
       events.some((event) => [39000, 39002].includes(event.kind))
     )
-      channels.acceptDiscovery(events);
+      channels.acceptDiscovery(
+        events,
+        agentLookup ? { agentLookup: true } : {},
+      );
     // Ephemeral typing and observer telemetry never enter retained content views.
     const visible = events
       .filter(
